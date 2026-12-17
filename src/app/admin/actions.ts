@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { PAYMENT_METHODS } from "@/lib/config";
+import { sanitizeSearch } from "@/lib/format";
 import type { ActionResult } from "@/lib/types";
 
 export type FormState = { error?: string } | null;
@@ -74,8 +75,14 @@ export async function createClientAction(_prev: FormState, formData: FormData): 
     .single();
   if (error) return { error: friendly(error.message) };
 
+  // Link a card: the one chosen in the form, or a brand-new one.
+  const cardId = text(formData, "card_id");
+  const { error: cardError } = cardId
+    ? await supabase.rpc("assign_card", { p_card_id: cardId, p_client_id: data.id })
+    : await supabase.rpc("create_card_for_client", { p_client_id: data.id });
+
   revalidatePath("/admin", "layout");
-  redirect(`/admin/clients/${data.id}?created=1`);
+  redirect(`/admin/clients/${data.id}?created=1${cardError ? "&cardfail=1" : ""}`);
 }
 
 export async function updateClientAction(clientId: string, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -140,4 +147,54 @@ export async function deleteClientAction(clientId: string): Promise<ActionResult
 
   revalidatePath("/admin", "layout");
   return { ok: true };
+}
+
+export async function generateCardsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const count = Number(formData.get("count"));
+  if (!Number.isInteger(count) || count < 1 || count > 500) return { error: "Enter a number of cards between 1 and 500." };
+  const batch = text(formData, "batch").slice(0, 60);
+
+  const { error } = await supabase.rpc("generate_cards", { p_count: count, p_batch: batch });
+  if (error) return { error: friendly(error.message) };
+
+  // Find the batch name the database used so we can show just those cards.
+  const { data } = await supabase.from("cards").select("batch").order("created_at", { ascending: false }).limit(1);
+  const name = data?.[0]?.batch ?? batch;
+
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/cards?batch=${encodeURIComponent(name ?? "")}&generated=${count}`);
+}
+
+export async function assignCardAction(input: { cardId: string; clientId: string }): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("assign_card", { p_card_id: input.cardId, p_client_id: input.clientId });
+  if (error) return { ok: false, error: friendly(error.message) };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+export async function unassignCardAction(cardId: string): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("unassign_card", { p_card_id: cardId });
+  if (error) return { ok: false, error: friendly(error.message) };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+export async function addCardToClientAction(clientId: string): Promise<ActionResult> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("create_card_for_client", { p_client_id: clientId });
+  if (error) return { ok: false, error: friendly(error.message) };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+export async function searchClientsAction(q: string): Promise<{ id: string; business_name: string; owner_name: string; status: string }[]> {
+  const { supabase } = await requireAdmin();
+  const s = sanitizeSearch(q);
+  let query = supabase.from("clients").select("id, business_name, owner_name, status").order("created_at", { ascending: false }).limit(10);
+  if (s) query = query.or(`business_name.ilike.%${s}%,owner_name.ilike.%${s}%,phone.ilike.%${s}%`);
+  const { data } = await query;
+  return data ?? [];
 }

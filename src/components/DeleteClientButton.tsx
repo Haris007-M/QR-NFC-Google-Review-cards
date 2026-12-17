@@ -16,13 +16,13 @@ export function DeleteClientButton({ clientId, businessName }: { clientId: strin
       title: `Delete ${businessName}?`,
       confirmLabel: "Yes, continue",
       tone: "danger",
-      body: <p>This permanently removes the client. Their card link will show “Card not found”. Usually you want <b>Deactivate</b> instead.</p>,
+      body: <p>This permanently removes the client. Their cards become blank (unassigned) and can be given to someone else. Usually you want <b>Deactivate</b> instead.</p>,
     },
     {
       title: "Payment history is kept",
       confirmLabel: "Continue",
       tone: "danger",
-      body: <p>Past payments stay in the payment history under the name “{businessName}”, but the client, QR code and visit count are gone for good. A printed card cannot be re-linked.</p>,
+      body: <p>Past payments stay in the payment history under the name “{businessName}”, but the client record and their visit count are gone for good.</p>,
     },
     {
       title: "Type the business name to confirm",

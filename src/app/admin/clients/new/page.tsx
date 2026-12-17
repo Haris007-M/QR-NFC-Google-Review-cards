@@ -3,17 +3,18 @@ import { ClientForm } from "@/components/ClientForm";
 import { createClientAction } from "@/app/admin/actions";
 
 export default async function NewClientPage() {
-  await requireAdmin();
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from("cards").select("id, code, batch").is("client_id", null).order("code").limit(300);
   return (
     <div className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Add client</h1>
         <p className="text-sm text-slate-500">
-          A unique card link and QR code are created automatically. The client starts as <b>Pending</b> until you confirm their payment.
+          Pick one of your pre-printed blank cards, or let a new card be created. The client starts as <b>Pending</b> until you confirm their payment.
         </p>
       </div>
       <div className="card p-6">
-        <ClientForm action={createClientAction} submitLabel="Create client" cancelHref="/admin/clients" />
+        <ClientForm action={createClientAction} freeCards={data ?? []} submitLabel="Create client" cancelHref="/admin/clients" />
       </div>
     </div>
   );

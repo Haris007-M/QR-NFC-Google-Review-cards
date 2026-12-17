@@ -5,26 +5,19 @@ import { cardUrl } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-function fileName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "card";
-}
-
+/** `id` is the CARD id. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
 
   // RLS only returns rows to admins, so a non-admin simply gets 404.
-  const { data: client } = await supabase
-    .from("clients")
-    .select("slug, business_name")
-    .eq("id", id)
-    .maybeSingle();
-  if (!client) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const { data: card } = await supabase.from("cards").select("slug, code").eq("id", id).maybeSingle();
+  if (!card) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const url = cardUrl(client.slug);
+  const url = cardUrl(card.slug);
   const format = request.nextUrl.searchParams.get("format") === "png" ? "png" : "svg";
   const download = request.nextUrl.searchParams.get("download") === "1";
-  const name = `${fileName(client.business_name)}-qr.${format}`;
+  const name = `${card.code.toLowerCase()}-qr.${format}`;
   const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
   if (download) headers["Content-Disposition"] = `attachment; filename="${name}"`;
 

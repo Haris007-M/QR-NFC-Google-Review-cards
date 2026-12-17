@@ -11,7 +11,7 @@ export function parseFilter(v: string | undefined): ListFilter {
 }
 
 export async function listClients(supabase: Supabase, opts: { q?: string; status: ListFilter; orderByDue?: boolean }) {
-  let query = supabase.from("clients").select("*");
+  let query = supabase.from("clients").select("*, cards(id, slug, code)");
 
   if (opts.status === "due_soon") {
     query = query.eq("status", "active").lte("next_due_date", addDays(pkToday(), 7));

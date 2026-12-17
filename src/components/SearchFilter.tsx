@@ -9,14 +9,18 @@ export function SearchFilter({
   q,
   status,
   options,
+  extra = {},
+  placeholder = "Search name, owner, phone, email…",
 }: {
   basePath: string;
   q: string;
   status: string;
   options: FilterOption[];
+  extra?: Record<string, string>;
+  placeholder?: string;
 }) {
   const href = (value: string) => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams(extra);
     if (q) p.set("q", q);
     if (value !== "all") p.set("status", value);
     const s = p.toString();
@@ -41,8 +45,11 @@ export function SearchFilter({
       </div>
       <form action={basePath} className="relative w-full lg:w-80">
         {status !== "all" && <input type="hidden" name="status" value={status} />}
+        {Object.entries(extra).map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
         <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input name="q" defaultValue={q} placeholder="Search name, owner, phone, email…" className="input pl-9" />
+        <input name="q" defaultValue={q} placeholder={placeholder} className="input pl-9" />
       </form>
     </div>
   );

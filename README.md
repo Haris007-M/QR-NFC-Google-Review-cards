@@ -26,6 +26,8 @@ node -v
 2. Open `supabase/migrations/0001_init.sql` from this folder, copy **all** of it, paste, click **Run**.
    It creates the tables, security rules (RLS), the payment/deactivation functions, the hourly expiry job and the `logos` storage bucket.
 
+2b. Then do the same with `supabase/migrations/0002_cards.sql` (bulk cards). Run 0001 first, then 0002.
+
 ### 4. Create your admin login
 1. Supabase → **Authentication → Users → Add user → Create new user**. Enter your email + a strong password, tick **Auto Confirm User**.
 2. Supabase → **Authentication → Sign In / Providers** (or *Settings*): turn **off** “Allow new users to sign up”, so nobody else can register.

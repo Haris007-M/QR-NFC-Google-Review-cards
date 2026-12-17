@@ -4,7 +4,8 @@ import { ArrowLeft, Download, ExternalLink, Pencil } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { cardUrl } from "@/lib/config";
 import { formatDate, formatDateTime, formatPKR } from "@/lib/format";
-import type { Client, Payment, StatusEvent } from "@/lib/types";
+import type { Card, Client, Payment, StatusEvent } from "@/lib/types";
+import { AddCardControls, UnassignCardButton } from "@/components/ClientCardControls";
 import { ActivateButton } from "@/components/ActivateButton";
 import { CopyButton } from "@/components/CopyButton";
 import { DeactivateButton } from "@/components/DeactivateButton";
@@ -16,22 +17,25 @@ export default async function ClientPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; saved?: string }>;
+  searchParams: Promise<{ created?: string; saved?: string; cardfail?: string }>;
 }) {
   const { id } = await params;
   const flags = await searchParams;
   const { supabase } = await requireAdmin();
 
-  const [clientRes, paymentsRes, eventsRes] = await Promise.all([
+  const [clientRes, paymentsRes, eventsRes, cardsRes, freeRes] = await Promise.all([
     supabase.from("clients").select("*").eq("id", id).maybeSingle(),
     supabase.from("payments").select("*").eq("client_id", id).order("created_at", { ascending: false }),
     supabase.from("client_status_events").select("*").eq("client_id", id).order("created_at", { ascending: false }).limit(20),
+    supabase.from("cards").select("*").eq("client_id", id).order("code"),
+    supabase.from("cards").select("id, code, batch").is("client_id", null).order("code").limit(300),
   ]);
   if (!clientRes.data) notFound();
   const c = clientRes.data as Client;
   const payments = (paymentsRes.data ?? []) as Payment[];
   const events = (eventsRes.data ?? []) as StatusEvent[];
-  const url = cardUrl(c.slug);
+  const cards = (cardsRes.data ?? []) as Card[];
+  const freeCards = (freeRes.data ?? []) as { id: string; code: string; batch: string | null }[];
   const totalPaid = payments.reduce((s, p) => s + p.amount, 0);
 
   return (
@@ -42,11 +46,13 @@ export default async function ClientPage({
 
       {flags.created && <Flash>Client created. Record their payment to activate the card.</Flash>}
       {flags.saved && <Flash>Changes saved.</Flash>}
+      {flags.cardfail && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">The client was created, but no card could be attached. Assign one below.</div>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           {c.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={c.logo_url} alt="" className="h-14 w-14 rounded-xl border border-slate-200 bg-white object-contain" />
           ) : (
             <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-200 text-lg font-semibold text-slate-600">
@@ -75,29 +81,43 @@ export default async function ClientPage({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="card p-6 lg:col-span-1">
-          <h2 className="font-semibold">QR code & NFC link</h2>
-          <p className="mt-1 text-xs text-slate-500">Print this QR code and write the same link to the NFC chip.</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/qr/${c.id}?format=svg`} alt="QR code" className="mx-auto my-5 aspect-square w-48 rounded-lg border border-slate-200 bg-white p-2" />
-          <div className="rounded-lg bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-500">Card URL (QR + NFC)</p>
-            <p className="mt-1 font-mono text-sm break-all text-slate-900">{url}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <CopyButton value={url} label="Copy link" />
-              <a href={url} target="_blank" rel="noreferrer" className="btn-secondary px-2.5 py-1.5 text-xs">
-                <ExternalLink className="h-3.5 w-3.5" /> Test
-              </a>
-            </div>
+        <section className="card space-y-5 p-6 lg:col-span-1">
+          <div>
+            <h2 className="font-semibold">QR code & NFC link{cards.length > 1 ? `s (${cards.length})` : ""}</h2>
+            <p className="mt-1 text-xs text-slate-500">Print the QR code and write the same link to the NFC chip.</p>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <a href={`/api/qr/${c.id}?format=png&download=1`} className="btn-primary">
-              <Download className="h-4 w-4" /> PNG
-            </a>
-            <a href={`/api/qr/${c.id}?format=svg&download=1`} className="btn-secondary">
-              <Download className="h-4 w-4" /> SVG
-            </a>
-          </div>
+          {cards.map((k) => {
+            const url = cardUrl(k.slug);
+            return (
+              <div key={k.id} className="space-y-3 border-t border-slate-100 pt-4 first:border-0 first:pt-0">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-sm font-semibold">{k.code}</span>
+                  <UnassignCardButton cardId={k.id} code={k.code} />
+                </div>
+                <img src={`/api/qr/${k.id}?format=svg`} alt={`QR code ${k.code}`} className="mx-auto aspect-square w-44 rounded-lg border border-slate-200 bg-white p-2" />
+                <div className="rounded-lg bg-slate-50 p-3">
+                  <p className="text-xs font-medium text-slate-500">Card URL (QR + NFC)</p>
+                  <p className="mt-1 font-mono text-sm break-all text-slate-900">{url}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <CopyButton value={url} label="Copy link" />
+                    <a href={url} target="_blank" rel="noreferrer" className="btn-secondary px-2.5 py-1.5 text-xs">
+                      <ExternalLink className="h-3.5 w-3.5" /> Test
+                    </a>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <a href={`/api/qr/${k.id}?format=png&download=1`} className="btn-primary">
+                    <Download className="h-4 w-4" /> PNG
+                  </a>
+                  <a href={`/api/qr/${k.id}?format=svg&download=1`} className="btn-secondary">
+                    <Download className="h-4 w-4" /> SVG
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+          {cards.length === 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">This client has no card yet.</p>}
+          <AddCardControls clientId={c.id} freeCards={freeCards} />
         </section>
 
         <section className="card p-6 lg:col-span-2">

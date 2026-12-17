@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { listClients, parseFilter, statusCounts } from "@/lib/queries";
-import { cardUrl } from "@/lib/config";
 import { formatDate } from "@/lib/format";
 import { SearchFilter } from "@/components/SearchFilter";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -49,7 +48,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                 <th className="th">Status</th>
                 <th className="th">Next due</th>
                 <th className="th text-right">Visits</th>
-                <th className="th">Card link</th>
+                <th className="th">Card(s)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -58,7 +57,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                   <td className="td">
                     <Link href={`/admin/clients/${c.id}`} className="flex items-center gap-3 font-medium text-slate-900 hover:text-indigo-600">
                       {c.logo_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={c.logo_url} alt="" className="h-8 w-8 rounded-lg border border-slate-200 object-contain" />
                       ) : (
                         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-500">
@@ -73,7 +71,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                   <td className="td"><StatusBadge status={c.status} /></td>
                   <td className="td">{formatDate(c.next_due_date)}</td>
                   <td className="td text-right tabular-nums">{c.visit_count.toLocaleString()}</td>
-                  <td className="td font-mono text-xs text-slate-500">{cardUrl(c.slug).replace(/^https?:\/\//, "")}</td>
+                  <td className="td font-mono text-xs text-slate-500">{c.cards?.length ? c.cards.map((k) => k.code).join(", ") : <span className="font-sans text-amber-700">No card yet</span>}</td>
                 </tr>
               ))}
               {clients.length === 0 && (

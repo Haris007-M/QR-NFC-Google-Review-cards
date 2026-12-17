@@ -2,7 +2,6 @@ export type ClientStatus = "pending" | "active" | "deactivated";
 
 export interface Client {
   id: string;
-  slug: string;
   business_name: string;
   owner_name: string;
   phone: string;
@@ -19,6 +18,7 @@ export interface Client {
   last_visit_at: string | null;
   created_at: string;
   updated_at: string;
+  cards?: Pick<Card, "id" | "slug" | "code">[];
 }
 
 export interface Payment {
@@ -45,3 +45,19 @@ export interface StatusEvent {
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+export interface Card {
+  id: string;
+  code: string;
+  slug: string;
+  batch: string | null;
+  client_id: string | null;
+  assigned_at: string | null;
+  visit_count: number;
+  last_visit_at: string | null;
+  created_at: string;
+}
+
+export type CardWithClient = Card & {
+  client: { id: string; business_name: string; status: ClientStatus } | null;
+};

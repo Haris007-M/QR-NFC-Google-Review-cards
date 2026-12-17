@@ -7,5 +7,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Only the admin area and login need the session. The public /r/* card links stay fast.
-  matcher: ["/admin/:path*", "/api/qr/:path*", "/login"],
+  matcher: ["/admin/:path*", "/api/qr/:path*", "/api/cards/:path*", "/login"],
 };

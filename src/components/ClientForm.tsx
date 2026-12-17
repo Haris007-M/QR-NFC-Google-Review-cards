@@ -10,9 +10,10 @@ type Props = {
   client?: Client;
   submitLabel: string;
   cancelHref: string;
+  freeCards?: { id: string; code: string; batch: string | null }[];
 };
 
-export function ClientForm({ action, client, submitLabel, cancelHref }: Props) {
+export function ClientForm({ action, client, submitLabel, cancelHref, freeCards }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
 
   return (
@@ -34,11 +35,26 @@ export function ClientForm({ action, client, submitLabel, cancelHref }: Props) {
         required
       />
 
+      {freeCards && (
+        <div>
+          <label htmlFor="card_id" className="mb-1 block text-sm font-medium text-slate-700">Card</label>
+          <select id="card_id" name="card_id" className="input" defaultValue="">
+            <option value="">Create a new card automatically</option>
+            {freeCards.map((c) => (
+              <option key={c.id} value={c.id}>
+                Use blank card {c.code}
+                {c.batch ? ` — ${c.batch}` : ""}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-slate-500">Choose a blank card you already printed, or let a new card be made if nothing is printed yet.</p>
+        </div>
+      )}
+
       <div>
         <label className="mb-1 block text-sm font-medium text-slate-700">Business logo</label>
         <div className="flex items-center gap-4">
           {client?.logo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={client.logo_url} alt="" className="h-14 w-14 rounded-xl border border-slate-200 object-contain" />
           )}
           <input
