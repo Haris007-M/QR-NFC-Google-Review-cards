@@ -1,0 +1,42 @@
+import { LogOut, QrCode } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
+import { AdminNav } from "@/components/AdminNav";
+import { signOut } from "@/app/login/actions";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { user } = await requireAdmin();
+
+  return (
+    <div className="min-h-screen lg:flex">
+      <aside className="border-b border-slate-200 bg-white lg:fixed lg:inset-y-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-b-0">
+        <div className="flex items-center justify-between gap-3 px-4 py-4 lg:px-5 lg:py-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <QrCode className="h-4 w-4" />
+            </div>
+            <span className="font-semibold">Review Cards</span>
+          </div>
+          <form action={signOut} className="lg:hidden">
+            <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Sign out">
+              <LogOut className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+        <div className="px-3 pb-3 lg:flex-1 lg:pb-0">
+          <AdminNav />
+        </div>
+        <div className="hidden border-t border-slate-200 p-4 lg:block">
+          <p className="truncate text-xs text-slate-500">{user.email}</p>
+          <form action={signOut} className="mt-2">
+            <button className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900">
+              <LogOut className="h-4 w-4" /> Sign out
+            </button>
+          </form>
+        </div>
+      </aside>
+      <main className="flex-1 lg:pl-60">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+      </main>
+    </div>
+  );
+}
