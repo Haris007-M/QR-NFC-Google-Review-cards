@@ -6,13 +6,19 @@
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/*
+  Mobile first: on phones, inputs are 16px (smaller makes iOS zoom the page when you tap a field)
+  and every button / field is at least 44px tall, the recommended minimum for a finger.
+  Tablets count as touch screens too; from the `lg` breakpoint (desktop sidebar layout) they shrink back to the compact size.
+*/
 @utility input {
-  @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20;
+  @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 lg:min-h-0 lg:text-sm;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0;
 }
 @utility btn-primary {
   @apply btn bg-indigo-600 text-white shadow-sm hover:bg-indigo-700;
@@ -29,9 +35,11 @@ body {
 @utility card {
   @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
 }
-@utility th {
-  @apply px-4 py-3 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-slate-500 uppercase;
+
+/* Space for the bottom tab bar + the phone's home indicator. */
+@utility pb-tabbar {
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
 }
-@utility td {
-  @apply px-4 py-3 text-sm whitespace-nowrap text-slate-700;
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }

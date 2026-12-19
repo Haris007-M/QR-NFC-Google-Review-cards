@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getSupabase, requireAdmin } from "@/lib/auth";
 import { ClientForm } from "@/components/ClientForm";
+import { PageHeader } from "@/components/PageHeader";
 import { updateClientAction } from "@/app/admin/actions";
 import { getClient } from "@/lib/queries";
 import { clientLabel } from "@/lib/format";
@@ -12,12 +13,9 @@ export default async function EditClientPage({ params }: { params: Promise<{ id:
   if (!client) notFound();
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Edit {clientLabel(client)}</h1>
-        <p className="text-sm text-slate-500">The card link and QR code never change, so printed cards keep working.</p>
-      </div>
-      <div className="card p-6">
+    <div className="max-w-3xl space-y-5 sm:space-y-6">
+      <PageHeader title={`Edit ${clientLabel(client)}`} subtitle="The card link and QR code never change, so printed cards keep working." />
+      <div className="card p-4 sm:p-6">
         <ClientForm
           action={updateClientAction.bind(null, client.id)}
           client={client}

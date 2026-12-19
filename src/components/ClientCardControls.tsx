@@ -32,7 +32,7 @@ export function UnassignCardButton({ cardId, code }: { cardId: string; code: str
             run(() => unassignCardAction(cardId));
           }
         }}
-        className="btn-secondary px-2.5 py-1.5 text-xs text-red-700"
+        className="btn-secondary px-3 py-2 text-sm text-red-700 lg:px-2.5 lg:py-1.5 lg:text-xs"
       >
         <Unlink className="h-3.5 w-3.5" /> Unassign
       </button>
@@ -54,8 +54,8 @@ export function AddCardControls({
   return (
     <div className="space-y-3 rounded-xl bg-slate-50 p-4">
       {freeCards.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={pick} onChange={(e) => setPick(e.target.value)} className="input max-w-xs">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} className="input min-w-0 sm:max-w-xs">
             <option value="">Pick a blank printed card…</option>
             {freeCards.map((c) => (
               <option key={c.id} value={c.id}>
@@ -69,9 +69,9 @@ export function AddCardControls({
           </button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <button disabled={pending} onClick={() => run(() => addCardToClientAction(clientId))} className="btn-secondary">
-          <Plus className="h-4 w-4" /> Create a new card for this client
+          <Plus className="h-4 w-4" /> New card for this client
         </button>
         <span className="text-xs text-slate-500">Use this when the card is not printed yet.</span>
       </div>

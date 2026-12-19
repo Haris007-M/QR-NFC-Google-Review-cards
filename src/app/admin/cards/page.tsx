@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Download, Layers, Link2, Printer, QrCode } from "lucide-react";
 import { getSupabase, requireAdmin } from "@/lib/auth";
-import { cardUrl } from "@/lib/config";
-import { clientLabel, formatDate, sanitizeSearch } from "@/lib/format";
+import { sanitizeSearch } from "@/lib/format";
 import { cardOverview } from "@/lib/queries";
 import type { CardWithClient } from "@/lib/types";
-import { AssignCardButton } from "@/components/AssignCardButton";
-import { DeleteCardButton } from "@/components/DeleteCardButton";
+import { CardList } from "@/components/CardList";
 import { GenerateCardsForm } from "@/components/GenerateCardsForm";
+import { PageHeader } from "@/components/PageHeader";
 import { SearchFilter } from "@/components/SearchFilter";
 import { StatCard } from "@/components/StatCard";
 
@@ -39,11 +38,8 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   const exportQs = new URLSearchParams({ ...(batch ? { batch } : {}), ...(status !== "all" ? { filter: status } : {}) }).toString();
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Cards</h1>
-        <p className="text-sm text-slate-500">Generate QR / NFC links in bulk, print them, and assign each card to a client later.</p>
-      </div>
+    <div className="space-y-5 sm:space-y-6">
+      <PageHeader title="Cards" subtitle="Generate QR / NFC links in bulk, print them, and assign each card to a client later." />
 
       {sp.generated && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
@@ -51,21 +47,21 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total cards" value={total} icon={QrCode} tone="indigo" />
-        <StatCard label="Blank (unassigned)" value={unassigned} icon={Layers} tone="amber" />
-        <StatCard label="Assigned to clients" value={total - unassigned} icon={Link2} tone="emerald" />
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <StatCard label="Total" value={total} icon={QrCode} tone="indigo" />
+        <StatCard label="Blank" value={unassigned} icon={Layers} tone="amber" />
+        <StatCard label="Assigned" value={total - unassigned} icon={Link2} tone="emerald" />
       </div>
 
       <GenerateCardsForm />
 
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <form action="/admin/cards" className="flex items-center gap-2">
             {status !== "all" && <input type="hidden" name="status" value={status} />}
             {q && <input type="hidden" name="q" value={q} />}
-            <label htmlFor="batch" className="text-sm text-slate-500">Batch</label>
-            <select id="batch" name="batch" defaultValue={batch} className="input w-64">
+            <label htmlFor="batch" className="sr-only sm:not-sr-only sm:text-sm sm:text-slate-500">Batch</label>
+            <select id="batch" name="batch" defaultValue={batch} className="input min-w-0 flex-1 sm:w-64 sm:flex-none">
               <option value="">All batches</option>
               {batches.map((b) => (
                 <option key={b} value={b}>{b}</option>
@@ -73,7 +69,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
             </select>
             <button className="btn-secondary">Show</button>
           </form>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <Link href={`/admin/cards/print?${exportQs}`} className="btn-secondary" target="_blank">
               <Printer className="h-4 w-4" /> Print sheet
             </Link>
@@ -97,64 +93,9 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
         />
       </div>
 
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-100">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="th">Code</th>
-                <th className="th">Link</th>
-                <th className="th">Batch</th>
-                <th className="th">Assigned to</th>
-                <th className="th text-right">Scans</th>
-                <th className="th text-right">QR</th>
-                <th className="th text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {cards.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="td font-mono font-medium text-slate-900">{c.code}</td>
-                  <td className="td font-mono text-xs text-slate-500">{cardUrl(c.slug).replace(/^https?:\/\//, "")}</td>
-                  <td className="td text-xs">{c.batch ?? "—"}</td>
-                  <td className="td">
-                    {c.client ? (
-                      <Link href={`/admin/clients/${c.client.id}`} className="font-medium text-slate-900 hover:text-indigo-600">
-                        {clientLabel(c.client)}
-                      </Link>
-                    ) : (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Blank</span>
-                    )}
-                  </td>
-                  <td className="td text-right tabular-nums">{c.visit_count.toLocaleString()}</td>
-                  <td className="td">
-                    <div className="flex justify-end gap-3 text-xs font-medium text-indigo-600">
-                      <a href={`/api/qr/${c.id}?format=png&download=1`} className="hover:underline">PNG</a>
-                      <a href={`/api/qr/${c.id}?format=svg&download=1`} className="hover:underline">SVG</a>
-                    </div>
-                  </td>
-                  <td className="td text-right">
-                    {!c.client_id && (
-                      <div className="flex items-center justify-end gap-2">
-                        <AssignCardButton cardId={c.id} code={c.code} />
-                        <DeleteCardButton cardId={c.id} code={c.code} />
-                      </div>
-                    )}
-                    {c.assigned_at && c.client_id && <span className="text-xs text-slate-400">since {formatDate(c.assigned_at)}</span>}
-                  </td>
-                </tr>
-              ))}
-              {cards.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-500">
-                    No cards yet. Generate some above.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {cards.length === 500 && <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Showing the first 500. Pick a batch to narrow the list.</p>}
+      <div className="space-y-2">
+        <CardList cards={cards} />
+        {cards.length === 500 && <p className="text-xs text-slate-500">Showing the first 500. Pick a batch to narrow the list.</p>}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import type { ActionResult } from "@/lib/types";
+import { Sheet } from "./Sheet";
 
 export type ConfirmStep = {
   title: string;
@@ -85,25 +86,34 @@ export function ConfirmFlow({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-          <div>
+    <Sheet onBackdropClick={pending ? undefined : onClose}>
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+        <div>
+          {steps.length > 1 && (
             <p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
               Confirmation {index + 1} of {steps.length}
             </p>
-            <h2 className="mt-1 text-base font-semibold text-slate-900">{step.title}</h2>
-          </div>
-          <button onClick={onClose} disabled={pending} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100" aria-label="Close">
-            <X className="h-5 w-5" />
-          </button>
+          )}
+          <h2 className="mt-1 text-base font-semibold text-slate-900">{step.title}</h2>
         </div>
+        <button
+          onClick={onClose}
+          disabled={pending}
+          className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"
+          aria-label="Close"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
-        <div className="flex gap-1 px-5 pt-4">
-          {steps.map((_, i) => (
-            <div key={i} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-indigo-500" : "bg-slate-200"}`} />
-          ))}
-        </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {steps.length > 1 && (
+          <div className="flex gap-1 px-5 pt-4">
+            {steps.map((_, i) => (
+              <div key={i} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-indigo-500" : "bg-slate-200"}`} />
+            ))}
+          </div>
+        )}
 
         <div className="space-y-4 px-5 py-4 text-sm text-slate-700">{step.body}</div>
 
@@ -113,16 +123,16 @@ export function ConfirmFlow({
             <span>{error}</span>
           </div>
         )}
-
-        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 px-5 py-4 sm:flex-row sm:justify-end">
-          <button onClick={onClose} disabled={pending} className="btn-secondary" autoFocus>
-            Cancel
-          </button>
-          <button onClick={next} disabled={disabled} className={TONE[step.tone ?? "primary"]}>
-            {pending ? "Saving…" : step.confirmLabel}
-          </button>
-        </div>
       </div>
-    </div>
+
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 px-5 py-4 sm:flex-row sm:justify-end">
+        <button onClick={onClose} disabled={pending} className="btn-secondary" autoFocus>
+          Cancel
+        </button>
+        <button onClick={next} disabled={disabled} className={TONE[step.tone ?? "primary"]}>
+          {pending ? "Saving…" : step.confirmLabel}
+        </button>
+      </div>
+    </Sheet>
   );
 }

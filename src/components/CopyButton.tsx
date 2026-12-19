@@ -13,7 +13,7 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="btn-secondary px-2.5 py-1.5 text-xs"
+      className="btn-secondary px-3 py-2 text-sm lg:px-2.5 lg:py-1.5 lg:text-xs"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
       {copied ? "Copied" : label}

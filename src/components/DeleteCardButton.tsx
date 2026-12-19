@@ -6,7 +6,7 @@ import { Trash2 } from "lucide-react";
 import { deleteCardAction } from "@/app/admin/actions";
 
 /** Deletes a blank card. The number is never reused. */
-export function DeleteCardButton({ cardId, code }: { cardId: string; code: string }) {
+export function DeleteCardButton({ cardId, code, className = "" }: { cardId: string; code: string; className?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +29,13 @@ export function DeleteCardButton({ cardId, code }: { cardId: string; code: strin
 
   return (
     <>
-      <button onClick={remove} disabled={pending} className="btn-secondary px-2.5 py-1.5 text-xs text-red-700" aria-label={`Delete card ${code}`}>
-        <Trash2 className="h-3.5 w-3.5" /> Delete
+      <button
+        onClick={remove}
+        disabled={pending}
+        className={`btn-secondary px-3 py-2 text-sm text-red-700 xl:min-h-0 xl:px-2.5 xl:py-1.5 xl:text-xs ${className}`}
+        aria-label={`Delete card ${code}`}
+      >
+        <Trash2 className="h-4 w-4 xl:h-3.5 xl:w-3.5" /> Delete
       </button>
       {error && <span className="text-xs text-red-600">{error}</span>}
     </>

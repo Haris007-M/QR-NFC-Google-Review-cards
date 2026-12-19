@@ -21,16 +21,27 @@ export function ClientForm({ action, client, submitLabel, cancelHref, freeCards 
       <p className="text-sm text-slate-500">Everything here is optional — fill in only what you know.</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Business name" name="business_name" defaultValue={client?.business_name ?? ""} />
-        <Field label="Owner / contact name" name="owner_name" defaultValue={client?.owner_name ?? ""} />
-        <Field label="Phone number" name="phone" type="tel" defaultValue={client?.phone ?? ""} placeholder="03xx xxxxxxx" />
-        <Field label="Email" name="email" type="email" defaultValue={client?.email ?? ""} />
+        <Field label="Business name" name="business_name" autoComplete="off" enterKeyHint="next" defaultValue={client?.business_name ?? ""} />
+        <Field label="Owner / contact name" name="owner_name" autoComplete="off" enterKeyHint="next" defaultValue={client?.owner_name ?? ""} />
+        <Field
+          label="Phone number"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          enterKeyHint="next"
+          defaultValue={client?.phone ?? ""}
+          placeholder="03xx xxxxxxx"
+        />
+        <Field label="Email" name="email" type="email" inputMode="email" autoComplete="off" enterKeyHint="next" defaultValue={client?.email ?? ""} />
       </div>
 
       <Field
         label="Google Review link"
         name="google_review_url"
         type="url"
+        inputMode="url"
+        autoComplete="off"
         defaultValue={client?.google_review_url ?? ""}
         placeholder="https://g.page/r/XXXXXXXX/review"
         hint="The card sends people here. You can add or change it any time — printed cards keep working."
@@ -59,7 +70,7 @@ export function ClientForm({ action, client, submitLabel, cancelHref, freeCards 
 
       {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
 
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Saving…" : submitLabel}
         </button>
