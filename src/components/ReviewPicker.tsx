@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Shuffle } from "lucide-react";
+import { Check, Loader2, Shuffle } from "lucide-react";
 import { suggestReviews } from "@/lib/review-suggestions";
 
 async function copyText(text: string): Promise<boolean> {
@@ -56,8 +56,8 @@ export default function ReviewPicker({
     setPicked(i);
     const ok = await copyText(items[i]);
     setCopied(ok);
-    // Give them a moment to read the hint, then open Google. If copying failed, let them copy by hand first.
-    if (ok) timer.current = setTimeout(() => window.location.assign(destination), 1600);
+    // Brief pause so the loading screen and its hint are seen, then open Google. If copying failed, let them copy by hand first.
+    if (ok) timer.current = setTimeout(() => window.location.assign(destination), 900);
   }
 
   return (
@@ -96,22 +96,28 @@ export default function ReviewPicker({
           })}
         </ul>
 
-        {picked !== null && copied !== null && (
+        {picked !== null && copied === false && (
+          <div role="status" className="mt-4 rounded-xl bg-amber-100 p-3 text-sm text-amber-900">
+            Copying did not work. Press and hold the comment above to copy it, then{" "}
+            <a href={destination} className="font-semibold underline">
+              open Google
+            </a>
+            .
+          </div>
+        )}
+
+        {/* Stays on screen until the browser has actually moved on to Google's page. */}
+        {picked !== null && copied !== false && (
           <div
             role="status"
-            className={`mt-4 rounded-xl p-3 text-sm ${copied ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}
+            aria-live="polite"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white px-8 text-center"
           >
-            {copied ? (
-              <>Copied. Opening Google. Press and hold in the review box, tap Paste, then Post.</>
-            ) : (
-              <>
-                Copying did not work. Press and hold the comment above to copy it, then{" "}
-                <a href={destination} className="font-semibold underline">
-                  open Google
-                </a>
-                .
-              </>
-            )}
+            <Loader2 className="h-10 w-10 animate-spin text-blue-600" aria-hidden />
+            <p className="text-lg font-semibold text-slate-900">Opening Google…</p>
+            <p className="max-w-xs text-sm text-slate-600">
+              Your comment is copied. When the review box appears, press and hold in it, tap Paste, choose your stars and press Post.
+            </p>
           </div>
         )}
 
