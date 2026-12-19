@@ -20,9 +20,10 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() checks the token signature locally and only talks to Supabase when the
+  // token has to be refreshed. getUser() made a network call on every single request.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   const path = request.nextUrl.pathname;
   if (!user && (path.startsWith("/admin") || path.startsWith("/api/qr") || path.startsWith("/api/cards"))) {

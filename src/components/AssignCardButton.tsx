@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Link2, X } from "lucide-react";
 import { assignCardAction, searchClientsAction } from "@/app/admin/actions";
 
-type Hit = { id: string; business_name: string; owner_name: string; status: string };
+type Hit = { id: string; label: string; detail: string };
 
 /** Pick a client for a blank card. Clients are searched on demand so the page stays light. */
 export function AssignCardButton({ cardId, code }: { cardId: string; code: string }) {
@@ -73,10 +73,9 @@ export function AssignCardButton({ cardId, code }: { cardId: string; code: strin
                       className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-slate-50 ${chosen?.id === h.id ? "bg-indigo-50" : ""}`}
                     >
                       <span>
-                        <span className="block font-medium text-slate-900">{h.business_name}</span>
-                        <span className="text-xs text-slate-500">{h.owner_name}</span>
+                        <span className="block font-medium text-slate-900">{h.label}</span>
+                        <span className="text-xs text-slate-500">{h.detail}</span>
                       </span>
-                      <span className="text-xs text-slate-400 capitalize">{h.status}</span>
                     </button>
                   </li>
                 ))}
@@ -87,7 +86,7 @@ export function AssignCardButton({ cardId, code }: { cardId: string; code: strin
             <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
               <button onClick={close} className="btn-secondary">Cancel</button>
               <button onClick={assign} disabled={!chosen || pending} className="btn-primary">
-                {pending ? "Assigning…" : chosen ? `Assign to ${chosen.business_name}` : "Choose a client"}
+                {pending ? "Assigning…" : chosen ? `Assign to ${chosen.label}` : "Choose a client"}
               </button>
             </div>
           </div>

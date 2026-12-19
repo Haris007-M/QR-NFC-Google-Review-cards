@@ -1,11 +1,12 @@
+import { Suspense } from "react";
 import { LogOut, QrCode } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { AdminNav } from "@/components/AdminNav";
 import { signOut } from "@/app/login/actions";
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await requireAdmin();
-
+// Not async on purpose: the shell renders immediately and the page starts loading
+// at the same time. Each page checks admin access itself (and RLS protects the data).
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:flex print:block">
       <aside className="print:hidden border-b border-slate-200 bg-white lg:fixed lg:inset-y-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-b-0">
@@ -26,7 +27,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <AdminNav />
         </div>
         <div className="hidden border-t border-slate-200 p-4 lg:block">
-          <p className="truncate text-xs text-slate-500">{user.email}</p>
+          <Suspense fallback={<p className="h-4 text-xs text-slate-400">&nbsp;</p>}>
+            <SignedInAs />
+          </Suspense>
           <form action={signOut} className="mt-2">
             <button className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900">
               <LogOut className="h-4 w-4" /> Sign out
@@ -39,4 +42,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </main>
     </div>
   );
+}
+
+async function SignedInAs() {
+  const { user } = await requireAdmin();
+  return <p className="truncate text-xs text-slate-500">{user.email}</p>;
 }

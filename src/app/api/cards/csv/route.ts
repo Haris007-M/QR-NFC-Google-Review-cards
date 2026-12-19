@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cardUrl } from "@/lib/config";
+import { clientLabel } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   const batch = request.nextUrl.searchParams.get("batch");
   const filter = request.nextUrl.searchParams.get("filter");
 
-  let q = supabase.from("cards").select("code, slug, batch, client_id, client:clients(business_name)").order("code");
+  let q = supabase.from("cards").select("code, slug, batch, client_id, client:clients(business_name, owner_name, phone)").order("code");
   if (batch) q = q.eq("batch", batch);
   if (filter === "unassigned") q = q.is("client_id", null);
   if (filter === "assigned") q = q.not("client_id", "is", null);
@@ -24,8 +25,13 @@ export async function GET(request: NextRequest) {
   if (!data?.length) return NextResponse.json({ error: "No cards" }, { status: 404 });
 
   const lines = ["code,url,batch,assigned_to"];
-  for (const r of data as unknown as { code: string; slug: string; batch: string | null; client: { business_name: string } | null }[]) {
-    lines.push([r.code, cardUrl(r.slug), r.batch, r.client?.business_name].map(csv).join(","));
+  for (const r of data as unknown as {
+    code: string;
+    slug: string;
+    batch: string | null;
+    client: { business_name: string | null; owner_name: string | null; phone: string | null } | null;
+  }[]) {
+    lines.push([r.code, cardUrl(r.slug), r.batch, r.client ? clientLabel(r.client) : ""].map(csv).join(","));
   }
 
   return new NextResponse(lines.join("\r\n") + "\r\n", {

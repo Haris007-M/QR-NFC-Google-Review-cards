@@ -1,21 +1,20 @@
 import Link from "next/link";
-import { Download, Printer } from "lucide-react";
-import { requireAdmin } from "@/lib/auth";
+import { Download, Layers, Link2, Printer, QrCode } from "lucide-react";
+import { getSupabase, requireAdmin } from "@/lib/auth";
 import { cardUrl } from "@/lib/config";
-import { formatDate } from "@/lib/format";
-import { sanitizeSearch } from "@/lib/format";
+import { clientLabel, formatDate, sanitizeSearch } from "@/lib/format";
+import { cardOverview } from "@/lib/queries";
 import type { CardWithClient } from "@/lib/types";
 import { AssignCardButton } from "@/components/AssignCardButton";
+import { DeleteCardButton } from "@/components/DeleteCardButton";
 import { GenerateCardsForm } from "@/components/GenerateCardsForm";
 import { SearchFilter } from "@/components/SearchFilter";
 import { StatCard } from "@/components/StatCard";
-import { StatusBadge } from "@/components/StatusBadge";
-import { Layers, Link2, QrCode } from "lucide-react";
 
 type SP = { q?: string; status?: string; batch?: string; generated?: string };
 
 export default async function CardsPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const { supabase } = await requireAdmin();
+  const supabase = await getSupabase();
   const sp = await searchParams;
   const status = sp.status === "unassigned" || sp.status === "assigned" ? sp.status : "all";
   const q = sp.q ?? "";
@@ -23,7 +22,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
 
   let query = supabase
     .from("cards")
-    .select("*, client:clients(id, business_name, status)")
+    .select("id, code, slug, batch, client_id, assigned_at, visit_count, client:clients(id, business_name, owner_name, phone)")
     .order("code", { ascending: true })
     .limit(500);
   if (batch) query = query.eq("batch", batch);
@@ -32,12 +31,9 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
   const s = sanitizeSearch(q);
   if (s) query = query.ilike("code", `%${s}%`);
 
-  const [{ data }, { data: meta }] = await Promise.all([query, supabase.from("cards").select("batch, client_id")]);
+  const [, { data }, overview] = await Promise.all([requireAdmin(), query, cardOverview(supabase)]);
   const cards = (data ?? []) as unknown as CardWithClient[];
-
-  const all = (meta ?? []) as { batch: string | null; client_id: string | null }[];
-  const unassigned = all.filter((c) => !c.client_id).length;
-  const batches = [...new Set(all.map((c) => c.batch).filter((b): b is string => !!b))].sort().reverse();
+  const { total, unassigned, batches } = overview;
 
   const extra: Record<string, string> = batch ? { batch } : {};
   const exportQs = new URLSearchParams({ ...(batch ? { batch } : {}), ...(status !== "all" ? { filter: status } : {}) }).toString();
@@ -56,9 +52,9 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total cards" value={all.length} icon={QrCode} tone="indigo" />
+        <StatCard label="Total cards" value={total} icon={QrCode} tone="indigo" />
         <StatCard label="Blank (unassigned)" value={unassigned} icon={Layers} tone="amber" />
-        <StatCard label="Assigned to clients" value={all.length - unassigned} icon={Link2} tone="emerald" />
+        <StatCard label="Assigned to clients" value={total - unassigned} icon={Link2} tone="emerald" />
       </div>
 
       <GenerateCardsForm />
@@ -110,7 +106,7 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
                 <th className="th">Link</th>
                 <th className="th">Batch</th>
                 <th className="th">Assigned to</th>
-                <th className="th text-right">Visits</th>
+                <th className="th text-right">Scans</th>
                 <th className="th text-right">QR</th>
                 <th className="th text-right">Action</th>
               </tr>
@@ -123,12 +119,9 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
                   <td className="td text-xs">{c.batch ?? "—"}</td>
                   <td className="td">
                     {c.client ? (
-                      <span className="flex items-center gap-2">
-                        <Link href={`/admin/clients/${c.client.id}`} className="font-medium text-slate-900 hover:text-indigo-600">
-                          {c.client.business_name}
-                        </Link>
-                        <StatusBadge status={c.client.status} />
-                      </span>
+                      <Link href={`/admin/clients/${c.client.id}`} className="font-medium text-slate-900 hover:text-indigo-600">
+                        {clientLabel(c.client)}
+                      </Link>
                     ) : (
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">Blank</span>
                     )}
@@ -141,7 +134,12 @@ export default async function CardsPage({ searchParams }: { searchParams: Promis
                     </div>
                   </td>
                   <td className="td text-right">
-                    {!c.client_id && <AssignCardButton cardId={c.id} code={c.code} />}
+                    {!c.client_id && (
+                      <div className="flex items-center justify-end gap-2">
+                        <AssignCardButton cardId={c.id} code={c.code} />
+                        <DeleteCardButton cardId={c.id} code={c.code} />
+                      </div>
+                    )}
                     {c.assigned_at && c.client_id && <span className="text-xs text-slate-400">since {formatDate(c.assigned_at)}</span>}
                   </td>
                 </tr>

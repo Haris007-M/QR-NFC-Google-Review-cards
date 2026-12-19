@@ -1,11 +1,12 @@
-import QRCode from "qrcode";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cardUrl } from "@/lib/config";
+import { qrSvg } from "@/lib/qr";
+import { qrPngResponse } from "@/lib/qr-png";
 
 export const dynamic = "force-dynamic";
 
-/** `id` is the CARD id. */
+/** `id` is the CARD id. The card number (e.g. RC-0042) is printed under the QR code. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -21,11 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
   if (download) headers["Content-Disposition"] = `attachment; filename="${name}"`;
 
-  if (format === "png") {
-    const png = await QRCode.toBuffer(url, { type: "png", width: 1200, margin: 2, errorCorrectionLevel: "M" });
-    return new NextResponse(new Uint8Array(png), { headers: { ...headers, "Content-Type": "image/png" } });
-  }
+  if (format === "png") return qrPngResponse(url, card.code, headers);
 
-  const svg = await QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M" });
-  return new NextResponse(svg, { headers: { ...headers, "Content-Type": "image/svg+xml" } });
+  return new NextResponse(qrSvg(url, card.code), { headers: { ...headers, "Content-Type": "image/svg+xml" } });
 }

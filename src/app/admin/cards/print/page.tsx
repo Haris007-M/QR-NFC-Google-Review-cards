@@ -1,19 +1,19 @@
 import QRCode from "qrcode";
-import { requireAdmin } from "@/lib/auth";
+import { getSupabase, requireAdmin } from "@/lib/auth";
 import { cardUrl } from "@/lib/config";
 import { PrintButton } from "@/components/PrintButton";
 
 export const dynamic = "force-dynamic";
 
 export default async function PrintCardsPage({ searchParams }: { searchParams: Promise<{ batch?: string; filter?: string }> }) {
-  const { supabase } = await requireAdmin();
+  const supabase = await getSupabase();
   const sp = await searchParams;
 
   let query = supabase.from("cards").select("id, code, slug, batch").order("code").limit(500);
   if (sp.batch) query = query.eq("batch", sp.batch);
   if (sp.filter === "unassigned") query = query.is("client_id", null);
   if (sp.filter === "assigned") query = query.not("client_id", "is", null);
-  const { data } = await query;
+  const [, { data }] = await Promise.all([requireAdmin(), query]);
   const cards = data ?? [];
 
   const items = await Promise.all(

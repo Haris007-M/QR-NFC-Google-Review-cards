@@ -1,48 +1,45 @@
 import type { requireAdmin } from "@/lib/auth";
-import { addDays, pkToday, sanitizeSearch } from "@/lib/format";
-import type { Client, ClientStatus } from "@/lib/types";
+import { sanitizeSearch } from "@/lib/format";
+import type { Client } from "@/lib/types";
 
 type Supabase = Awaited<ReturnType<typeof requireAdmin>>["supabase"];
 
-export type ListFilter = "all" | ClientStatus | "due_soon";
+const CLIENT_COLUMNS = "id, business_name, owner_name, phone, email, google_review_url, notes, registration_date, created_at";
 
-export function parseFilter(v: string | undefined): ListFilter {
-  return v === "active" || v === "pending" || v === "deactivated" || v === "due_soon" ? v : "all";
-}
-
-export async function listClients(supabase: Supabase, opts: { q?: string; status: ListFilter; orderByDue?: boolean }) {
-  let query = supabase.from("clients").select("*, cards(id, slug, code)");
-
-  if (opts.status === "due_soon") {
-    query = query.eq("status", "active").lte("next_due_date", addDays(pkToday(), 7));
-  } else if (opts.status !== "all") {
-    query = query.eq("status", opts.status);
-  }
+export async function listClients(supabase: Supabase, opts: { q?: string; limit?: number }) {
+  let query = supabase.from("clients").select(`${CLIENT_COLUMNS}, cards(id, slug, code, visit_count)`);
 
   const s = sanitizeSearch(opts.q);
   if (s) {
     query = query.or(`business_name.ilike.%${s}%,owner_name.ilike.%${s}%,phone.ilike.%${s}%,email.ilike.%${s}%`);
   }
 
-  query = opts.orderByDue
-    ? query.order("next_due_date", { ascending: true, nullsFirst: true }).order("business_name")
-    : query.order("created_at", { ascending: false });
-
-  const { data, error } = await query.limit(500);
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(opts.limit ?? 500);
   if (error) throw new Error(error.message);
   return (data ?? []) as Client[];
 }
 
-export async function statusCounts(supabase: Supabase) {
-  const { data, error } = await supabase.from("clients").select("status, next_due_date");
+export async function getClient(supabase: Supabase, id: string) {
+  const { data } = await supabase.from("clients").select(CLIENT_COLUMNS).eq("id", id).maybeSingle();
+  return (data as Client | null) ?? null;
+}
+
+export async function countClients(supabase: Supabase) {
+  const { count, error } = await supabase.from("clients").select("id", { count: "exact", head: true });
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as Pick<Client, "status" | "next_due_date">[];
-  const soon = addDays(pkToday(), 7);
-  return {
-    all: rows.length,
-    active: rows.filter((r) => r.status === "active").length,
-    pending: rows.filter((r) => r.status === "pending").length,
-    deactivated: rows.filter((r) => r.status === "deactivated").length,
-    due_soon: rows.filter((r) => r.status === "active" && r.next_due_date && r.next_due_date <= soon).length,
-  };
+  return count ?? 0;
+}
+
+export type CardOverview = { total: number; unassigned: number; scans: number; batches: string[] };
+
+/** Totals for the Cards page and dashboard — one small query, however many cards exist. */
+export async function cardOverview(supabase: Supabase): Promise<CardOverview> {
+  const { data, error } = await supabase.rpc("card_overview");
+  if (error) {
+    throw new Error(
+      `${error.message}. Run supabase/migrations/0003_simple_clients.sql once in Supabase → SQL Editor (after 0001 and 0002), then refresh.`
+    );
+  }
+  const o = (data ?? {}) as Partial<CardOverview>;
+  return { total: o.total ?? 0, unassigned: o.unassigned ?? 0, scans: Number(o.scans ?? 0), batches: o.batches ?? [] };
 }

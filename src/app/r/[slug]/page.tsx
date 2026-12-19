@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createAnonClient } from "@/lib/supabase/server";
 
-// Always look up the live status — never cache a redirect.
+// Always look up the live link — never cache a redirect.
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Review card", robots: { index: false, follow: false } };
 
-type CardRow = { business_name: string; logo_url: string | null; is_active: boolean; destination: string | null; is_unassigned: boolean };
+type CardRow = { business_name: string | null; destination: string | null; is_unassigned: boolean };
 
 export default async function CardRedirect({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -18,16 +18,13 @@ export default async function CardRedirect({ params }: { params: Promise<{ slug:
     card = (data as CardRow[] | null)?.[0];
   }
 
-  if (card?.is_active && card.destination) {
+  if (card?.destination) {
     redirect(card.destination);
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        {card?.logo_url && (
-          <img src={card.logo_url} alt="" className="mx-auto mb-4 h-16 w-16 rounded-xl object-contain" />
-        )}
         {card?.is_unassigned ? (
           <>
             <h1 className="text-lg font-semibold text-slate-900">Card not activated yet</h1>
@@ -35,10 +32,8 @@ export default async function CardRedirect({ params }: { params: Promise<{ slug:
           </>
         ) : card ? (
           <>
-            <h1 className="text-lg font-semibold text-slate-900">{card.business_name}</h1>
-            <p className="mt-3 text-sm text-slate-600">
-              This review card is currently inactive. Please ask the business for another way to leave a review.
-            </p>
+            {card.business_name && <h1 className="text-lg font-semibold text-slate-900">{card.business_name}</h1>}
+            <p className="mt-3 text-sm text-slate-600">This review link is not set up yet. Please try again later.</p>
           </>
         ) : (
           <>

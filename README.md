@@ -1,10 +1,11 @@
 # Review Cards — NFC + QR Google Review admin
 
-Admin-only web app for selling and managing Google Review NFC + QR cards.
+Admin-only web app for selling Google Review NFC + QR cards and keeping a simple record of who bought them.
 Built with Next.js 16 (App Router), TypeScript, Tailwind CSS 4 and Supabase.
 
-- Setup fee **PKR 1,000**, monthly subscription **PKR 500** (change in `src/lib/config.ts` **and** `confirm_payment()` in the SQL file).
-- Payments are received manually (EasyPaisa, JazzCash, cash…) and recorded in the dashboard. No payment gateway.
+- **No subscriptions for now.** A card works as soon as it is assigned to a client who has a Google Review link.
+- Client details (business name, owner, phone, email, Google link, notes) are all **optional**.
+- Every card has a number like `RC-0042`. It is printed under the QR code in the PNG / SVG downloads, and shown on the print sheet.
 
 ---
 
@@ -18,20 +19,20 @@ node -v
 
 ### 2. Create a Supabase project
 1. Go to https://supabase.com → sign in → **New project**.
-2. Pick a name, a strong database password, and the region closest to Pakistan (e.g. *Mumbai* or *Singapore*).
+2. Pick a name, a strong database password, and the region closest to you (and to where you will host the site — see *Speed* below).
 3. Wait until the project is ready.
 
 ### 3. Create the database
-1. In Supabase open **SQL Editor → New query**.
-2. Open `supabase/migrations/0001_init.sql` from this folder, copy **all** of it, paste, click **Run**.
-   It creates the tables, security rules (RLS), the payment/deactivation functions, the hourly expiry job and the `logos` storage bucket.
+In Supabase open **SQL Editor → New query**, then paste and **Run** each file **in this order**:
 
-2b. Then do the same with `supabase/migrations/0002_cards.sql` (bulk cards). Run 0001 first, then 0002.
+1. `supabase/migrations/0001_init.sql`
+2. `supabase/migrations/0002_cards.sql` (bulk cards)
+3. `supabase/migrations/0003_simple_clients.sql` (optional client details, no subscription, faster cards page)
 
 ### 4. Create your admin login
 1. Supabase → **Authentication → Users → Add user → Create new user**. Enter your email + a strong password, tick **Auto Confirm User**.
 2. Supabase → **Authentication → Sign In / Providers** (or *Settings*): turn **off** “Allow new users to sign up”, so nobody else can register.
-3. Open `supabase/make_admin.sql`, replace `you@example.com` with your email, run it in the SQL Editor. It should return your email.
+3. Open `supabase/make_admin.sql`, replace the email with yours, run it in the SQL Editor. It should return your email.
 
 ### 5. Connect the app to Supabase
 1. Supabase → **Project Settings → API** (or **API Keys**). Copy the **Project URL** and the **anon / publishable** key.
@@ -54,11 +55,23 @@ npm run dev
 Open http://localhost:3000 and sign in with the admin account from step 4.
 
 ### 7. Try the flow
-1. **Clients → Add client** → fill details + Google Review link → *Create client*. Status is **Pending**.
-2. Open the card link (*Test* button) → it shows “inactive”.
-3. Click **Activate** → go through the 3 confirmations → status **Active**, next due date set.
-4. Open the card link again → it redirects to the Google Review page.
-5. Download the QR as **PNG** or **SVG**.
+1. **Cards → Generate** a batch of blank cards, then **Print sheet** or download each QR (PNG / SVG).
+2. **Clients → Add client** → fill in whatever you know, add the Google Review link, pick a blank card (or let a new one be created).
+3. Open the card link (*Test* button) → it redirects to the Google Review page.
+
+---
+
+## Speed
+
+- `npm run dev` compiles every page the **first** time you open it, so it always feels slow. For the real speed, build once and run the production server:
+  ```powershell
+  npm run build
+  ```
+  ```powershell
+  npm run start
+  ```
+- Keep your Supabase region and your hosting region (Vercel → Settings → Functions → Region) **close together**. Every page makes a few database calls; a far-away database is the biggest remaining delay.
+- Supabase → **Project Settings → JWT Keys**: if your project still uses the legacy secret, switch to the new asymmetric signing keys. Then logins are verified locally, with no network call at all.
 
 ---
 
@@ -83,14 +96,13 @@ Use a phone app such as **NFC Tools** → *Write* → *Add a record* → *URL/UR
 
 | Thing | Where |
 |---|---|
-| Card link | `/r/<id>` — redirects only if status is Active **and** the due date has not passed; otherwise shows an inactive page. Every scan/tap is counted. |
+| Card link | `/r/<id>` — redirects to the client's Google Review link. A blank card, or a client with no link yet, shows a short message instead. Every scan/tap is counted on the card. |
+| Card number | Every card has a unique code (`RC-0001`, `RC-0002`…). It is printed under the QR in downloads and on the print sheet, so you can always tell which card is which. |
 | Change Google link | Client → **Edit**. The card link never changes, so printed cards keep working. |
-| Record payment | `confirm_payment()` — one atomic DB transaction: saves payment(s), sets last payment date, next due date (+1 month), status Active. Blocks a duplicate within 2 minutes. Paying early extends from the current due date. |
-| Auto-expiry | pg_cron runs `expire_subscriptions()` every hour. A client due 17 Jan stays active all of 17 Jan and is deactivated on 18 Jan (Pakistan time). |
-| History | `payments` table (never overwritten) and `client_status_events` (every status change). |
-| Security | RLS on every table; only users in `admin_users` can read/write. Status and payment fields can only change through the database functions. No service-role key anywhere. |
+| Clients | Business, owner, phone, email, Google link, notes — all optional. A client can have one or many cards. |
+| Security | RLS on every table; only users in `admin_users` can read/write. No service-role key anywhere. |
 
-Check the expiry job in Supabase → **Integrations → Cron** (or run `select * from cron.job;`).
+The old subscription / payment tables and database functions are still in the database, unused, so they can be brought back later. The hourly expiry job is switched off by `0003`.
 
 ## Commands
 ```powershell

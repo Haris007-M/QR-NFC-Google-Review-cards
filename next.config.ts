@@ -1,11 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  experimental: {
-    // Allow logo uploads (max 2 MB) through Server Actions.
-    serverActions: { bodySizeLimit: "3mb" },
-  },
   poweredByHeader: false,
+  experimental: {
+    // Keep visited admin pages in the browser for 30 s, so going back and forth between
+    // pages is instant. Saving or deleting anything refreshes them straight away.
+    staleTimes: { dynamic: 30 },
+  },
 };
 
 export default nextConfig;

@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, LayoutDashboard, QrCode, Users } from "lucide-react";
+import { LayoutDashboard, QrCode, Users } from "lucide-react";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/clients", label: "Clients", icon: Users },
   { href: "/admin/cards", label: "Cards", icon: QrCode },
-  { href: "/admin/payments", label: "Payments", icon: CreditCard },
 ];
 
 export function AdminNav() {
