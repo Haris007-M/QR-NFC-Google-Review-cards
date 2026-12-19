@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { createAnonClient } from "@/lib/supabase/server";
+import { suggestReviews } from "@/lib/review-suggestions";
+import ReviewPicker from "@/components/ReviewPicker";
 
-// Always look up the live link — never cache a redirect.
+// Always look up the live link — never cache it.
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Review card", robots: { index: false, follow: false } };
 
@@ -19,7 +20,13 @@ export default async function CardRedirect({ params }: { params: Promise<{ slug:
   }
 
   if (card?.destination) {
-    redirect(card.destination);
+    return (
+      <ReviewPicker
+        businessName={card.business_name}
+        destination={card.destination}
+        initial={suggestReviews(card.business_name)}
+      />
+    );
   }
 
   return (

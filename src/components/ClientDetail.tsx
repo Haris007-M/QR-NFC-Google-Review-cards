@@ -138,7 +138,10 @@ export function ClientDetail({
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <a href={`/api/qr/${k.id}?format=png&download=1`} className="btn-primary">
+                  <a href={`/api/cards/${k.id}/art?download=1`} className="btn-primary col-span-2">
+                    <Download className="h-4 w-4" /> Print-ready card
+                  </a>
+                  <a href={`/api/qr/${k.id}?format=png&download=1`} className="btn-secondary">
                     <Download className="h-4 w-4" /> PNG
                   </a>
                   <a href={`/api/qr/${k.id}?format=svg&download=1`} className="btn-secondary">

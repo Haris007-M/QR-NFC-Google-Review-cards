@@ -59,6 +59,12 @@ export function CardList({ cards }: { cards: CardWithClient[] }) {
 
               {/* QR downloads: buttons on phones, quiet links on desktop */}
               <div className="order-6 col-span-2 grid grid-cols-2 gap-2 xl:order-none xl:col-span-1 xl:flex xl:gap-3">
+                <a href={`/api/cards/${c.id}/art?download=1`} className="btn-primary col-span-2 xl:hidden">
+                  <Download className="h-4 w-4" /> Print-ready card
+                </a>
+                <a href={`/api/cards/${c.id}/art?download=1`} className="hidden text-xs font-semibold text-indigo-600 hover:underline xl:inline">
+                  Card
+                </a>
                 <a href={`/api/qr/${c.id}?format=png&download=1`} className="btn-secondary xl:hidden">
                   <Download className="h-4 w-4" /> PNG
                 </a>

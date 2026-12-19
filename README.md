@@ -55,9 +55,17 @@ npm run dev
 Open http://localhost:3000 and sign in with the admin account from step 4.
 
 ### 7. Try the flow
-1. **Cards → Generate** a batch of blank cards, then **Print sheet** or download each QR (PNG / SVG).
+1. **Cards → Generate** a batch of blank cards, then **Print sheet** or download each QR (PNG / SVG), or **Print-ready card** for the finished card artwork (see below).
 2. **Clients → Add client** → fill in whatever you know, add the Google Review link, pick a blank card (or let a new one be created).
 3. Open the card link (*Test* button) → it redirects to the Google Review page.
+
+### Print-ready cards
+**Print-ready card** downloads a 788 × 1248 px PNG (54 × 85.6 mm, about 370 dpi) of the finished card. It is the fixed picture
+`public/card-template.png` with only that card's own QR code and number placed in the empty tile, so the logo, text, NFC mark
+and QR always have the same size and position on every card. The NFC chip goes on the back, centred behind the ring
+(about 39 mm from the left, 68 mm from the top, 20 mm round).
+To change the design, replace `public/card-template.png` (same size, empty tile) and, if the tile moved, update the
+`TILE_CENTER_*` numbers in `src/lib/card-art.tsx`.
 
 ---
 
