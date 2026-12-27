@@ -6,6 +6,10 @@ export interface Client {
   phone: string | null;
   email: string | null;
   google_review_url: string | null;
+  /** Key from business-types.ts. Decides which review comments the card shows. */
+  business_type?: string | null;
+  /** Comma-separated, e.g. "lipstick, foundation". */
+  products?: string | null;
   notes: string | null;
   registration_date: string;
   created_at: string;

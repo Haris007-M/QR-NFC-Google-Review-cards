@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import type { FormState } from "@/app/admin/actions";
+import { BUSINESS_TYPES } from "@/lib/business-types";
 import type { Client } from "@/lib/types";
 
 type Props = {
@@ -46,6 +47,28 @@ export function ClientForm({ action, client, submitLabel, cancelHref, freeCards 
         placeholder="https://g.page/r/XXXXXXXX/review"
         hint="The card sends people here. You can add or change it any time — printed cards keep working."
       />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="business_type" className="mb-1 block text-sm font-medium text-slate-700">Business type</label>
+          <select id="business_type" name="business_type" className="input" defaultValue={client?.business_type ?? ""}>
+            <option value="">Other / general</option>
+            {Object.entries(BUSINESS_TYPES).map(([key, t]) => (
+              <option key={key} value={key}>{t.label}</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-slate-500">The review comments on the card will match this business.</p>
+        </div>
+        <Field
+          label="Products / services"
+          name="products"
+          autoComplete="off"
+          maxLength={300}
+          defaultValue={client?.products ?? ""}
+          placeholder="lipstick, foundation, face wash"
+          hint="Separate with commas. Some comments will mention these."
+        />
+      </div>
 
       {freeCards && (
         <div>

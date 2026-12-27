@@ -28,6 +28,8 @@ In Supabase open **SQL Editor → New query**, then paste and **Run** each file 
 1. `supabase/migrations/0001_init.sql`
 2. `supabase/migrations/0002_cards.sql` (bulk cards)
 3. `supabase/migrations/0003_simple_clients.sql` (optional client details, no subscription, faster cards page)
+4. `supabase/migrations/0004_delete_cards.sql` (delete cards and clients)
+5. `supabase/migrations/0005_business_type.sql` (review comments that match each business)
 
 ### 4. Create your admin login
 1. Supabase → **Authentication → Users → Add user → Create new user**. Enter your email + a strong password, tick **Auto Confirm User**.

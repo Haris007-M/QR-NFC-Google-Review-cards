@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { businessType } from "@/lib/business-types";
 import { clientLabel, sanitizeSearch } from "@/lib/format";
 import type { ActionResult } from "@/lib/types";
 
@@ -21,7 +22,12 @@ function parseClientFields(formData: FormData) {
     email: text(formData, "email"),
     google_review_url: text(formData, "google_review_url"),
     notes: text(formData, "notes"),
+    business_type: text(formData, "business_type"),
+    products: text(formData, "products"),
   };
+
+  if (fields.business_type && !businessType(fields.business_type)) return { error: "Choose a business type from the list." };
+  if (fields.products && fields.products.length > 300) return { error: "Products / services is too long (300 characters at most)." };
 
   if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) return { error: "Email address looks invalid." };
 
@@ -37,6 +43,9 @@ function parseClientFields(formData: FormData) {
 }
 
 function friendly(message: string): string {
+  if (/'(business_type|products)' column/.test(message)) {
+    return "Not saved. Run supabase/migrations/0005_business_type.sql once in Supabase → SQL Editor, then try again.";
+  }
   return message.replace(/^.*?ERROR:\s*/i, "");
 }
 

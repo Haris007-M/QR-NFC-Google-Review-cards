@@ -20,7 +20,7 @@ export async function listClients(supabase: Supabase, opts: { q?: string; limit?
 }
 
 export async function getClient(supabase: Supabase, id: string) {
-  const { data } = await supabase.from("clients").select(CLIENT_COLUMNS).eq("id", id).maybeSingle();
+  const { data } = await supabase.from("clients").select("*").eq("id", id).maybeSingle();
   return (data as Client | null) ?? null;
 }
 

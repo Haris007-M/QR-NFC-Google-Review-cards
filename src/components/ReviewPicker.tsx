@@ -35,10 +35,14 @@ async function copyText(text: string): Promise<boolean> {
  */
 export default function ReviewPicker({
   businessName,
+  businessType,
+  products,
   destination,
   initial,
 }: {
   businessName: string | null;
+  businessType?: string | null;
+  products?: string | null;
   destination: string;
   initial: string[];
 }) {
@@ -124,7 +128,7 @@ export default function ReviewPicker({
         <div className="mt-6 flex flex-col items-center gap-3 pb-6">
           <button
             type="button"
-            onClick={() => setItems(suggestReviews(businessName))}
+            onClick={() => setItems(suggestReviews(businessName, businessType, products))}
             disabled={picked !== null}
             className="btn-secondary w-full disabled:opacity-50"
           >

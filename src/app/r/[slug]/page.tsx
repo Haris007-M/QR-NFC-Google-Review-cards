@@ -7,7 +7,14 @@ import ReviewPicker from "@/components/ReviewPicker";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Review card", robots: { index: false, follow: false } };
 
-type CardRow = { business_name: string | null; destination: string | null; is_unassigned: boolean };
+type CardRow = {
+  business_name: string | null;
+  destination: string | null;
+  is_unassigned: boolean;
+  // Missing until 0005_business_type.sql has been run; general comments are shown then.
+  business_type?: string | null;
+  products?: string | null;
+};
 
 export default async function CardRedirect({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -24,7 +31,9 @@ export default async function CardRedirect({ params }: { params: Promise<{ slug:
       <ReviewPicker
         businessName={card.business_name}
         destination={card.destination}
-        initial={suggestReviews(card.business_name)}
+        businessType={card.business_type}
+        products={card.products}
+        initial={suggestReviews(card.business_name, card.business_type, card.products)}
       />
     );
   }
